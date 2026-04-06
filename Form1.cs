@@ -1,4 +1,7 @@
-﻿using System;
+﻿using BitMiracle.LibTiff.Classic;
+using Google.Protobuf.WellKnownTypes;
+using Excel = Microsoft.Office.Interop.Excel;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
@@ -7,8 +10,6 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using BitMiracle.LibTiff.Classic;
-using IronXL;
 using System.Windows.Forms.DataVisualization.Charting;
 
 
@@ -23,61 +24,101 @@ namespace arduino_temp_01
         }
 
         int time = 0;
+                            
+
 
         private void serialPort1_DataReceived(object sender, System.IO.Ports.SerialDataReceivedEventArgs e)
         {
-     
+
             try
             {
                 //readline 
                 string data = serialPort1.ReadExisting();
-
+                float k_val = 0;
+                float ir_val = 0;
+                time++;
                 this.BeginInvoke(new Action(() =>
                 {
                     char[] arr = new char[] { '\n' };
                     string[] clean = data.Split(arr);
+
                     foreach (var item in clean)
                     {
 
-                    listBox1.Items.Add(item);
+                        listBox1.Items.Add(item);
                         if (item.StartsWith("IR Heat:"))
                         {
                             string valueText = item.Replace("IR Heat: ", "").Trim();
                             valueText = valueText.Replace(".", ",").Trim();
 
-                            if (float.TryParse(valueText, out float value))
-                            {
-                                listBox2.Items.Add(value);
-                                dataGridView1.Rows[0].Cells[0].Value = time;
-                                
-                                
-                            }
+
+                            ir_val = float.Parse(valueText);
+
+                            listBox2.Items.Add(ir_val);
+                            // dataGridView1.Rows[time].Cells[2].Value = ir_val;
+
+
+
+
+                            //if (float.TryParse(valueText, out float value))
+                            //{
+                            //    listBox2.Items.Add(value);
+
+                            //    //dataGridView1.Rows[0].Cells[0].Value = time;
+                            //    dataGridView1.Rows.Add(time, value2 , value );
+
+
+                            //}
+                            //else if (float.TryParse(valueText,out float value3))
+                            //{
+                            //    listBox2.Items.Add(value3);
+                            //    dataGridView1.Rows.Add(time,"", value3);
+                            //}
+                            //else if (float.TryParse(valueText,out float value4))
+                            //{
+                            //    listBox3.Items.Add(value4);
+                            //    dataGridView1.Rows.Add(time, value4, "");
+                            //}
                         }
-                        if (item.StartsWith("K-Type Heat:"))
+                        else if (item.StartsWith("K-Type Heat:"))
                         {
-                            string valueText2 = item.Replace("K-Type Heat:", "").Trim();
-                            valueText2 = valueText2.Replace(".", ",").Trim();
+                            string valueText = item.Replace("K-Type Heat: ", "").Trim();
+                            valueText = valueText.Replace(".", ",").Trim();
 
-                            if (float.TryParse(valueText2, out float value2))
-                            {
-                                listBox3.Items.Add(value2);
-                                dataGridView1.Rows.Add(time, value2, "");
 
-                            }
+                            k_val = float.Parse(valueText);
+                            //  dataGridView1.Rows[time].Cells[1].Value = value;
+
+                            listBox3.Items.Add(k_val);
+
                         }
-                        
 
-                        
-                    time++;
+                        //if (item.StartsWith("K-Type Heat:"))
+                        //{
+                        //    string valueText2 = item.Replace("K-Type Heat:", "").Trim();
+                        //    valueText2 = valueText2.Replace(".", ",").Trim();
+
+                        //    if (float.TryParse(valueText2, out float value2))
+                        //    {
+                        //        listBox3.Items.Add(value2);
+                        //        dataGridView1.Rows.Add(time, value2, "");
+
+                        //    }
+                        //}
+
+
+
+
                     }
 
-                   
+                    dataGridView1.Rows.Add(time, k_val, ir_val);
+
                 }));
+
+
             }
-            catch
-            {
-                // Arduino reset sırasında hata olabilir, görmezden gel
-            }
+            catch { }
+            
 
         }
 
@@ -95,8 +136,8 @@ namespace arduino_temp_01
             time = 0;
 
             chart1.Series.Clear();
-            var series = chart1.Series.Add("K-TİP");
-            series.ChartType = SeriesChartType.Column;
+            var series = chart1.Series.Add("Sıcaklık");
+            series.ChartType = SeriesChartType.Spline;
             series.XValueType = ChartValueType.Time;
             timer1.Start();
         }
@@ -121,59 +162,73 @@ namespace arduino_temp_01
         {
 
         }
-
-        private void button1_Click(object sender, EventArgs e)
+        private void button1_click(object sender, EventArgs e)
         {
-            WorkBook workbook = WorkBook.Create();
-            WorkSheet worksheet = workbook.CreateWorkSheet("veriCiktisi");
-
-            try
+            DataGridView dgv = (DataGridView)sender;
+            Excel.Application excelApp = new Excel.Application();
+            if (excelApp == null)
             {
-                for (int i = 0; i < dataGridView1.Rows.Count; i++)
-                {
-                    for (int j = 0; j < dataGridView1.Columns.Count; j++)
-                    {
-                        string cellAddress = ConvertToCellAddress(i, j);
-                        var cellValue = dataGridView1.Rows[i].Cells[j].Value;
-                        worksheet[cellAddress].Value = cellValue != null ? cellValue.ToString() : string.Empty;
+                MessageBox.Show("Excel yüklü değil!");
+                return;
+            }
+            Excel.Workbook workbook = excelApp.Workbooks.Add(System.Type.Missing);
+            Excel.Worksheet worksheet = (Excel.Worksheet)workbook.ActiveSheet;
+            worksheet.Name = "Veri Aktarımı";
+            // Başlıkları (Sütun İsimlerini) Aktarma
+            for (int i = 1; i < dgv.Columns.Count + 1; i++)
+            {
+                worksheet.Cells[1, i] = dgv.Columns[i - 1].HeaderText;
+            }
 
+            // Veri Satırlarını Aktarma
+            for (int i = 0; i < dgv.Rows.Count; i++)
+            {
+                for (int j = 0; j < dgv.Columns.Count; j++)
+                {
+                    // Hücre boş değilse aktar
+                    if (dgv.Rows[i].Cells[j].Value != null)
+                    {
+                        worksheet.Cells[i + 2, j + 1] = dgv.Rows[i].Cells[j].Value.ToString();
                     }
                 }
-                workbook.SaveAs("DataGridViewEport.xlsx");
-                MessageBox.Show("Data eported successfully!", "Success", MessageBoxButtons.OK, MessageBoxIcon.Information);
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("An exception occurred: " + ex.Message);
             }
 
-            }
-        private string ConvertToCellAddress(int row, int column)
-        {
-            string columnLabel = "";
-            while (column >= 0)
-            {
-                columnLabel = (char)('A' + column % 26) + columnLabel;
-                column = column / 26 - 1;
-            }
-            string rowLabel = (row + 1).ToString();
-            return columnLabel + rowLabel;
+            // Excel'i görünür yapma
+            excelApp.Visible = true;
         }
+
+        private void button1_Click(object sender, EventArgs e)
+        { }
+            
+
 
         private void timer1_Tick(object sender, EventArgs e)
         {
             if (dataGridView1.Rows.Count > 1)
             {
                 int lastRowIndex = dataGridView1.Rows.Count - 2;
-                string t_time = dataGridView1.Rows[lastRowIndex].Cells[0].Value.ToString();
-                double heat = Convert.ToDouble(dataGridView1.Rows[lastRowIndex].Cells[1].Value);
-
-                chart1.Series["Temperature"].Points.AddXY(t_time, heat);
-
-                chart1.ResetAutoValues();
+                var cellValue = dataGridView1.Rows[lastRowIndex].Cells[0].Value;
+                if (cellValue != null)
+                {
+                    string t_time = cellValue.ToString();
+                    var heatValue = dataGridView1.Rows[lastRowIndex].Cells[2].Value;
+                    
+                    
+                    double heat = Convert.ToDouble(heatValue);
+                    chart1.Series["Sıcaklık"].Points.AddXY(t_time, heat);
+                    chart1.ResetAutoValues();
+                    
+                }
             }
 
         }
+
+        private void chart1_Click(object sender, EventArgs e)
+        {
+
+        }
+
+        
     }
 }
 
