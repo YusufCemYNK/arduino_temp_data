@@ -164,12 +164,16 @@ namespace arduino_temp_01
         }
         private void button1_click(object sender, EventArgs e)
         {
-            DataGridView dgv = (DataGridView)sender;
+            DataGridView dgv = dataGridView1;
             Excel.Application excelApp = new Excel.Application();
             if (excelApp == null)
             {
                 MessageBox.Show("Excel yüklü değil!");
                 return;
+            }
+            else
+            {
+                MessageBox.Show("Excel'e Aktarıldı.");
             }
             Excel.Workbook workbook = excelApp.Workbooks.Add(System.Type.Missing);
             Excel.Worksheet worksheet = (Excel.Worksheet)workbook.ActiveSheet;
@@ -195,10 +199,11 @@ namespace arduino_temp_01
 
             // Excel'i görünür yapma
             excelApp.Visible = true;
+            
+            
         }
 
-        private void button1_Click(object sender, EventArgs e)
-        { }
+
             
 
 
@@ -228,13 +233,16 @@ namespace arduino_temp_01
 
         }
 
-        
+        private void button2_Click(object sender, EventArgs e)
+        {
+
+        }
+
+        private void button3_Click(object sender, EventArgs e)
+        {
+
+        }
     }
 }
 
 
-/* kolonları oluşturdun 
- * line okudun 
- * k aldın ır aldın
- * ikisinde alınca yeni bir row açıp gerlüğki indexe yerleştiriceksin
-*/
