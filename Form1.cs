@@ -24,7 +24,7 @@ namespace arduino_temp_01
         }
 
         int time = 0;
-                            
+
 
 
         private void serialPort1_DataReceived(object sender, System.IO.Ports.SerialDataReceivedEventArgs e)
@@ -60,25 +60,7 @@ namespace arduino_temp_01
 
 
 
-                            //if (float.TryParse(valueText, out float value))
-                            //{
-                            //    listBox2.Items.Add(value);
-
-                            //    //dataGridView1.Rows[0].Cells[0].Value = time;
-                            //    dataGridView1.Rows.Add(time, value2 , value );
-
-
-                            //}
-                            //else if (float.TryParse(valueText,out float value3))
-                            //{
-                            //    listBox2.Items.Add(value3);
-                            //    dataGridView1.Rows.Add(time,"", value3);
-                            //}
-                            //else if (float.TryParse(valueText,out float value4))
-                            //{
-                            //    listBox3.Items.Add(value4);
-                            //    dataGridView1.Rows.Add(time, value4, "");
-                            //}
+                            
                         }
                         else if (item.StartsWith("K-Type Heat:"))
                         {
@@ -93,18 +75,7 @@ namespace arduino_temp_01
 
                         }
 
-                        //if (item.StartsWith("K-Type Heat:"))
-                        //{
-                        //    string valueText2 = item.Replace("K-Type Heat:", "").Trim();
-                        //    valueText2 = valueText2.Replace(".", ",").Trim();
-
-                        //    if (float.TryParse(valueText2, out float value2))
-                        //    {
-                        //        listBox3.Items.Add(value2);
-                        //        dataGridView1.Rows.Add(time, value2, "");
-
-                        //    }
-                        //}
+                        
 
 
 
@@ -118,7 +89,7 @@ namespace arduino_temp_01
 
             }
             catch { }
-            
+
 
         }
 
@@ -128,7 +99,7 @@ namespace arduino_temp_01
             if (!serialPort1.IsOpen)
             {
 
-            serialPort1.Open();
+                serialPort1.Open();
             }
             dataGridView1.Columns.Add("Time", "Time");
             dataGridView1.Columns.Add("K-Type Heat", "K-Type Heat");
@@ -153,6 +124,12 @@ namespace arduino_temp_01
             catch { }
         }
 
+        private void SendCommand(string command)
+        {
+            if (serialPort1.IsOpen)
+                serialPort1.WriteLine(command);
+
+        }
         private void dataGridView1_CellContentClick(object sender, DataGridViewCellEventArgs e)
         {
 
@@ -199,12 +176,12 @@ namespace arduino_temp_01
 
             // Excel'i görünür yapma
             excelApp.Visible = true;
-            
-            
+
+
         }
 
 
-            
+
 
 
         private void timer1_Tick(object sender, EventArgs e)
@@ -217,12 +194,12 @@ namespace arduino_temp_01
                 {
                     string t_time = cellValue.ToString();
                     var heatValue = dataGridView1.Rows[lastRowIndex].Cells[2].Value;
-                    
-                    
+
+
                     double heat = Convert.ToDouble(heatValue);
                     chart1.Series["Sıcaklık"].Points.AddXY(t_time, heat);
                     chart1.ResetAutoValues();
-                    
+
                 }
             }
 
@@ -233,15 +210,27 @@ namespace arduino_temp_01
 
         }
 
-        private void button2_Click(object sender, EventArgs e)
+        private void btnTimeSet_Click(object sender, EventArgs e)
         {
-
+            SendCommand("2");
         }
 
-        private void button3_Click(object sender, EventArgs e)
+        private void btnStart_Click(object sender, EventArgs e)
         {
-
+            SendCommand("3");
         }
+
+        private void btnStop_Click(object sender, EventArgs e)
+        {
+            SendCommand("9");
+        }
+
+        private void btnRealTime_Click(object sender, EventArgs e)
+        {
+            SendCommand("8");
+        }
+
+        
     }
 }
 
